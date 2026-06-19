@@ -1,0 +1,1181 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pro Trader Analysis Tool</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/blockly/10.4.3/blockly.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #b8d4f0; color: #1a3a5c; min-height: 100vh; }
+
+  /* SPLASH */
+  .splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: opacity 1s ease; }
+  .splash.hide { opacity: 0; pointer-events: none; }
+  .splash-bg { position: absolute; inset: 0; background: url('https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&q=80') center center / cover no-repeat; filter: brightness(0.55); z-index: 0; }
+  .splash-card { position: relative; z-index: 1; background: rgba(30,30,40,0.82); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 36px 32px 28px; width: 88%; max-width: 360px; box-shadow: 0 8px 40px rgba(0,0,0,0.5); text-align: center; }
+  .splash-logo-wrap { width: 90px; height: 90px; border-radius: 50%; margin: 0 auto 16px; border: 3px solid transparent; background: linear-gradient(#1e1e28,#1e1e28) padding-box, linear-gradient(135deg,#7b2ff7,#00c8ff,#00ff88,#f4c430,#ff4444) border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; animation: glowPulse 2s ease-in-out infinite alternate; }
+  .splash-logo-wrap img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; }
+  @keyframes glowPulse { from { box-shadow: 0 0 12px rgba(0,200,255,0.5); } to { box-shadow: 0 0 32px rgba(0,200,255,0.9), 0 0 60px rgba(123,47,247,0.5); } }
+  .splash-title { font-size: 24px; font-weight: 900; color: #fff; letter-spacing: 1px; margin-bottom: 4px; }
+  .splash-title .highlight { color: #00c8ff; }
+  .splash-subtitle { font-size: 12px; color: rgba(255,255,255,0.55); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 22px; }
+  .splash-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
+  .splash-dots span { width: 10px; height: 10px; border-radius: 50%; opacity: 0.3; animation: dotPulse 1.2s ease-in-out infinite; }
+  .splash-dots span:nth-child(1) { animation-delay: 0s; background: #f4c430; }
+  .splash-dots span:nth-child(2) { animation-delay: 0.3s; background: #00c8ff; }
+  .splash-dots span:nth-child(3) { animation-delay: 0.6s; background: #00ff88; }
+  @keyframes dotPulse { 0%,100% { opacity: 0.25; transform: scale(1); } 50% { opacity: 1; transform: scale(1.35); } }
+  .splash-status { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.85); margin-bottom: 20px; min-height: 18px; transition: opacity 0.3s; }
+  .splash-progress-wrap { background: rgba(255,255,255,0.1); border-radius: 4px; height: 5px; overflow: hidden; margin-bottom: 10px; }
+  .splash-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#f4c430,#00c8ff,#00ff88); border-radius: 4px; transition: width 0.3s ease; }
+  .splash-progress-labels { display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,0.4); }
+  .splash-pct { color: rgba(255,255,255,0.7); font-weight: 700; }
+  .splash-tagline { position: relative; z-index: 1; margin-top: 22px; font-size: 11px; color: rgba(255,255,255,0.4); letter-spacing: 3px; text-transform: uppercase; }
+  .splash-tagline .tdot { color: #00ff88; margin: 0 5px; }
+
+  /* TOP BAR */
+  .top-bar { background: #0e2744; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; gap: 8px; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  .top-left { display: flex; align-items: center; gap: 8px; }
+  .menu-btn { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; padding: 2px 6px; }
+  .deposit-btn { background: #00c853; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .deposit-btn:hover { background: #00a844; }
+  .tg-circle { width: 36px; height: 36px; border-radius: 50%; background: #e53935; display: flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; font-size: 18px; flex-shrink: 0; }
+  .top-right { display: flex; align-items: center; gap: 8px; }
+  .login-btn { background: none; border: none; color: #e53935; font-size: 15px; font-weight: 700; cursor: pointer; padding: 8px 10px; }
+  .signup-btn { background: #1565c0; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .signup-btn:hover { background: #0d47a1; }
+  .account-badge { background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 6px 14px; font-size: 12px; font-weight: 600; color: #fff; display: none; align-items: center; gap: 6px; }
+  .account-badge.visible { display: flex; }
+
+  /* NAV */
+  nav { background: #d6e8f7; display: flex; align-items: center; padding: 0; overflow-x: auto; border-bottom: 1px solid #b0cde8; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav a { padding: 14px 16px; font-size: 13px; font-weight: 600; color: #1a3a5c; text-decoration: none; white-space: nowrap; display: flex; align-items: center; gap: 6px; border-bottom: 3px solid transparent; margin-bottom: -1px; transition: all 0.2s; }
+  nav a .nav-icon { font-size: 15px; }
+  nav a.active { border-bottom: 3px solid #1565c0; color: #1565c0; background: #c5dff5; font-weight: 700; }
+  nav a:hover:not(.active) { background: #c5dff5; }
+
+  /* MAIN */
+  .main { padding: 16px 14px 120px; max-width: 960px; margin: 0 auto; }
+
+  .announce-row { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+  .announce-btn { position: relative; background: none; border: none; cursor: pointer; font-size: 22px; }
+  .announce-badge { position: absolute; top: -4px; right: -4px; background: #e53935; color: #fff; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .alert-bar { background: #fff8e1; border: 1px solid #ffc107; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; color: #7a5800; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+
+  .stats-row { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .stat-card { flex: 1; min-width: 100px; background: #fff; border-radius: 10px; padding: 14px 12px; border: 1px solid #b0cde8; box-shadow: 0 2px 6px rgba(0,0,0,0.07); }
+  .stat-label { font-size: 10px; font-weight: 700; color: #6a8faf; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .stat-value { font-size: 20px; font-weight: 800; color: #0e2744; }
+  .stat-sub { font-size: 10px; color: #00c853; font-weight: 600; margin-top: 2px; }
+
+  .import-desc { font-size: 13px; color: #2a4a6a; margin-bottom: 16px; line-height: 1.5; }
+  .import-grid { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; }
+  .import-card { background: #fff; border-radius: 14px; padding: 20px 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; border: 1.5px solid #d0e4f5; transition: all 0.2s; flex: 1; min-width: 70px; max-width: 120px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .import-card:hover { border-color: #1565c0; transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.12); }
+  .import-card .ic-icon { font-size: 32px; }
+  .import-card span { font-size: 11px; font-weight: 600; color: #2a4a6a; text-align: center; }
+
+  .bots-section-title { font-size: 16px; font-weight: 800; color: #0e2744; margin-bottom: 12px; }
+  .bots-table-wrap { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.08); border: 1px solid #c0d8f0; }
+  .bots-table { width: 100%; border-collapse: collapse; }
+  .bots-table th { background: #e8f2fc; text-align: left; padding: 12px 14px; font-size: 12px; font-weight: 800; color: #0e2744; border-bottom: 1px solid #c0d8f0; }
+  .bots-table td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid #eaf2fc; color: #1a3a5c; }
+  .bots-table tr:last-child td { border-bottom: none; }
+  .bots-table tr:hover td { background: #f0f8ff; }
+  .status-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+  .dot-local { width: 14px; height: 14px; border-radius: 3px; background: #0e2744; display: inline-block; }
+  .dot-unsaved { width: 14px; height: 14px; border-radius: 2px; background: none; border: 1.5px solid #aaa; display: inline-block; }
+  .bot-menu-btn { background: none; border: none; cursor: pointer; font-size: 20px; color: #7a9bbf; padding: 2px 8px; border-radius: 4px; }
+  .bot-menu-btn:hover { background: #eaf2fc; color: #0e2744; }
+  .bot-name { font-weight: 700; cursor: pointer; color: #0e2744; font-size: 13px; }
+  .bot-name:hover { color: #1565c0; text-decoration: underline; }
+  .empty-state { text-align: center; padding: 40px 20px; color: #aaa; font-size: 13px; }
+
+  /* RUN BAR */
+  .run-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #d6e8f7; border-top: 1px solid #b0cde8; padding: 10px 14px; display: flex; align-items: center; gap: 10px; z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); }
+  .run-btn { background: #1565c0; color: #fff; border: none; padding: 10px 22px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .run-btn:hover { background: #0d47a1; }
+  .run-btn.running { background: #c0392b; }
+  .run-status { flex: 1; font-size: 13px; color: #1a3a5c; font-weight: 600; }
+  .progress-bar { flex: 2; height: 5px; background: #b0cde8; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #1565c0; width: 0%; transition: width 0.5s; border-radius: 3px; }
+  .risk-btn { background: #e53935; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+  /* TOAST */
+  .toast { position: fixed; top: 70px; right: 14px; background: #0e2744; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; z-index: 9998; opacity: 0; transform: translateY(-10px); transition: all 0.3s; pointer-events: none; max-width: 280px; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* MENU DRAWER */
+  .menu-overlay { display: none; position: fixed; inset: 0; z-index: 300; }
+  .menu-overlay.open { display: flex; }
+  .menu-bg { position: absolute; inset: 0; background: rgba(0,0,0,0.4); }
+  .menu-drawer { position: absolute; left: 0; top: 0; bottom: 0; width: 240px; background: #f0f7ff; z-index: 1; box-shadow: 4px 0 20px rgba(0,0,0,0.2); }
+  .menu-header { background: #0e2744; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .menu-header h4 { font-size: 15px; font-weight: 800; color: #fff; }
+  .menu-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #fff; }
+  .menu-item { display: flex; align-items: center; gap: 12px; padding: 14px 22px; font-size: 14px; font-weight: 600; color: #0e2744; cursor: pointer; text-decoration: none; border-bottom: 1px solid #d0e4f5; transition: all 0.2s; }
+  .menu-item:hover { background: #d6e8f7; padding-left: 28px; }
+  .dark-toggle { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; border-bottom: 1px solid #d0e4f5; }
+  .dark-label { font-size: 14px; font-weight: 600; color: #0e2744; }
+  .toggle-switch { width: 40px; height: 22px; background: #ccc; border-radius: 11px; position: relative; cursor: pointer; transition: background 0.2s; }
+  .toggle-switch.on { background: #1565c0; }
+  .toggle-knob { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: left 0.2s; }
+  .toggle-switch.on .toggle-knob { left: 21px; }
+  .menu-time { padding: 14px 22px; font-size: 11px; color: #6a8faf; }
+  .online-dot { display: inline-block; width: 7px; height: 7px; background: #00c853; border-radius: 50%; margin-right: 4px; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; padding: 28px 24px; width: 90%; max-width: 400px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+  .modal h3 { font-size: 17px; margin-bottom: 12px; color: #0e2744; font-weight: 800; }
+  .modal p { font-size: 13px; color: #555; margin-bottom: 18px; line-height: 1.6; }
+  .modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-btns button { padding: 10px 22px; border-radius: 8px; font-size: 13px; font-weight: 700; border: none; cursor: pointer; }
+  .btn-cancel { background: #eee; color: #333; }
+  .btn-confirm { background: #1565c0; color: #fff; }
+
+  /* PAGE VIEWS */
+  .page-view { background: #b8d4f0; min-height: 60vh; }
+
+  /* RISK PAGE */
+  .risk-header { background: #0e2744; border-radius: 14px; padding: 28px 20px; text-align: center; color: #fff; margin-bottom: 20px; }
+  .risk-header h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  .risk-header p { font-size: 13px; color: rgba(255,255,255,0.7); }
+  .risk-card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 14px; border: 1px solid #b0cde8; }
+  .risk-card h3 { font-size: 14px; font-weight: 800; color: #0e2744; margin-bottom: 12px; }
+  .risk-input-row { font-size: 13px; color: #1a3a5c; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .risk-input { width: 70px; padding: 4px 8px; border: 1.5px solid #b0cde8; border-radius: 6px; font-size: 13px; }
+  .risk-result { border-radius: 10px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .risk-result-label { font-size: 13px; font-weight: 700; color: #0e2744; }
+  .risk-result-value { font-size: 16px; font-weight: 800; }
+
+  /* ANALYSIS PAGE */
+  .analysis-header { background: #0e2744; padding: 28px 20px; text-align: center; color: #fff; }
+  .analysis-header h2 { font-size: 24px; font-weight: 800; }
+  .analysis-header p { font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+  .analysis-select-wrap { background: #0e2744; padding: 0 20px 24px; }
+  .analysis-label { color: #7ab0d8; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+  .analysis-select { width: 100%; padding: 14px; border-radius: 10px; border: none; background: #1a3a5c; color: #fff; font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  .analysis-bar { border-radius: 10px; padding: 16px; text-align: center; font-weight: 800; color: #fff; margin-bottom: 10px; font-size: 15px; }
+  .analysis-price-wrap { background: #fff; padding: 22px 20px; text-align: center; border-top: 1px solid #eee; }
+  .analysis-price-label { color: #6a8faf; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+  .analysis-price-value { font-size: 24px; font-weight: 800; color: #0e2744; margin-top: 6px; }
+  .analysis-chart-wrap { background: #fff; padding: 20px; margin: 0 16px 120px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); border: 1px solid #c0d8f0; }
+  .analysis-chart-label { font-size: 11px; font-weight: 700; color: #0e2744; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+
+  /* COPY TRADING */
+  .copy-tabs { display: flex; background: #e8f2fc; border-bottom: 2px solid #c0d8f0; }
+  .copy-tab { flex: 1; padding: 14px; border: none; background: none; font-weight: 700; font-size: 13px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+  .copy-tab.active { color: #00a844; border-bottom: 3px solid #00a844; }
+  .copy-tab:not(.active) { color: #888; }
+  .copy-status-bar { background: #0a1428; padding: 14px 20px; display: flex; align-items: center; gap: 10px; }
+  .copy-body { background: #0a1428; margin: 0 14px 120px; border-radius: 12px; border: 1.5px solid #1ad6e0; overflow: hidden; }
+  .copy-body-header { padding: 14px 20px; border-bottom: 1px solid #1a3050; display: flex; justify-content: space-between; align-items: center; }
+  .copy-body-title { color: #1ad6e0; font-weight: 800; font-size: 13px; letter-spacing: 1px; }
+  .copy-input { width: 100%; padding: 14px; background: #0a1428; border: 1.5px solid #1ad6e0; border-radius: 8px; color: #fff; font-size: 14px; margin-bottom: 12px; }
+  .copy-btn { width: 100%; padding: 14px; background: #1ad6e0; border: none; border-radius: 8px; font-weight: 700; color: #000; cursor: pointer; margin-bottom: 10px; font-size: 14px; }
+  .copy-token-list { min-height: 160px; border: 1px solid #1a3050; border-radius: 8px; padding: 14px; color: #666; font-style: italic; text-align: center; }
+
+  /* BOT BUILDER */
+  .bb-toolbar { background: #d6e8f7; padding: 10px 14px; display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #b0cde8; }
+  .bb-btn-primary { background: #0e2744; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .bb-btn { background: #fff; color: #0e2744; border: 1.5px solid #0e2744; padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+  /* TUTORIALS */
+  .tutorial-search { background: #d6e8f7; padding: 14px 16px; }
+  .tutorial-search-box { background: #fff; border-radius: 10px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border: 1.5px solid #b0cde8; }
+  .tutorial-search-box span { color: #0e2744; font-weight: 600; font-size: 14px; }
+  .tutorial-section-title { font-size: 18px; font-weight: 800; color: #0e2744; margin-bottom: 16px; }
+  .tutorial-card { display: flex; align-items: center; gap: 14px; text-decoration: none; background: #fff; border-radius: 12px; padding: 14px; border: 1.5px solid #c0d8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.06); transition: all 0.2s; }
+  .tutorial-card:hover { border-color: #1565c0; transform: translateY(-2px); }
+  .tutorial-thumb { width: 90px; height: 60px; background: #0e2744; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; flex-shrink: 0; }
+  .tutorial-card-title { color: #1565c0; font-size: 14px; font-weight: 600; }
+
+  /* DTRADER PAGE */
+  .dt-page { background: #f4f4f6; min-height: 100vh; padding-bottom: 120px; }
+  .dt-top-bar { background: #fff; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e0e0e0; }
+  .dt-risk-btn { background: #fff; border: 1.5px solid #ccc; border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 700; color: #333; cursor: pointer; }
+  .dt-login-btn { color: #e53935; font-size: 15px; font-weight: 700; background: none; border: none; cursor: pointer; }
+  .dt-signup-btn { background: #1565c0; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .dt-asset-bar { background: #fff; margin: 10px 14px; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border: 1.5px solid #e0e0e0; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; }
+  .dt-asset-left { display: flex; align-items: center; gap: 12px; }
+  .dt-asset-icon { width: 44px; height: 44px; background: #1a3a5c; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; font-weight: 800; position: relative; text-align: center; line-height: 1.2; }
+  .dt-asset-badge { position: absolute; top: -6px; right: -6px; background: #e53935; color: #fff; border-radius: 50%; width: 18px; height: 18px; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .dt-asset-name { font-size: 15px; font-weight: 800; color: #1a1a2e; }
+  .dt-asset-price { font-size: 13px; color: #e53935; font-weight: 500; display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+  .dt-asset-price.up { color: #00a844; }
+  .dt-chevron { font-size: 20px; color: #888; }
+  .dt-digits-wrap { padding: 16px 10px 4px; }
+  .dt-digits-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin-bottom: 8px; }
+  .dt-digit-circle-wrap { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  .dt-digit-circle { width: 60px; height: 60px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; background: #fff; transition: all 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .dt-digit-circle.selected { background: #1a3a5c; }
+  .dt-digit-circle.selected .dt-digit-num { color: #fff; }
+  .dt-digit-circle.selected .dt-digit-pct { color: rgba(255,255,255,0.8); }
+  .dt-digit-num { font-size: 17px; font-weight: 800; color: #1a1a2e; line-height: 1; position: relative; z-index: 1; }
+  .dt-digit-pct { font-size: 10px; color: #888; font-weight: 600; margin-top: 1px; position: relative; z-index: 1; }
+  .dt-triangle { font-size: 9px; margin-top: 3px; }
+  .dt-triangle.up-tri { color: #ff9800; }
+  .dt-triangle.down-tri { color: #e53935; }
+  .dt-nav-arrows { display: flex; justify-content: space-between; padding: 4px 14px 10px; }
+  .dt-arrow-btn { background: none; border: none; font-size: 18px; color: #bbb; cursor: pointer; font-weight: 700; padding: 6px 10px; }
+  .dt-arrow-btn:hover { color: #333; }
+  .dt-trade-panel { background: #fff; margin: 0 14px; border-radius: 14px; overflow: hidden; border: 1.5px solid #e0e0e0; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .dt-learn { padding: 12px 16px; font-size: 12px; color: #888; border-bottom: 1px solid #f0f0f0; }
+  .dt-learn span { text-decoration: underline; cursor: pointer; color: #1565c0; }
+  .dt-trade-type-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .dt-trade-type-left { display: flex; align-items: center; gap: 10px; }
+  .dt-trade-type-icons { display: flex; gap: 4px; }
+  .dt-tt-icon { width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; }
+  .dt-tt-icon.green { background: #e8f5e9; color: #00897b; }
+  .dt-tt-icon.red { background: #ffebee; color: #e53935; }
+  .dt-trade-type-name { font-size: 16px; font-weight: 700; color: #1a1a2e; }
+  .dt-chevron-right { color: #bbb; font-size: 20px; }
+  .dt-digit-selector { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dt-digit-btns { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; }
+  .dt-digit-btn { padding: 12px 4px; border: 1.5px solid #e0e0e0; border-radius: 8px; background: #f9f9f9; font-size: 15px; font-weight: 700; color: #1a1a2e; cursor: pointer; text-align: center; transition: all 0.2s; }
+  .dt-digit-btn:hover { border-color: #1565c0; background: #e8f0fe; }
+  .dt-digit-btn.active { background: #e0e0e0; border-color: #888; font-weight: 800; }
+  .dt-stake-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .dt-tick-label { font-size: 14px; color: #333; font-weight: 500; }
+  .dt-stake-amount { font-size: 16px; font-weight: 800; color: #1a1a2e; }
+  .dt-stake-label { font-size: 14px; color: #aaa; }
+  .dt-trade-btns { display: grid; grid-template-columns: 1fr 1fr; }
+  .dt-over-btn { background: #00897b; color: #fff; border: none; padding: 18px 10px 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: all 0.2s; }
+  .dt-over-btn:active { background: #00796b; }
+  .dt-under-btn { background: #e53935; color: #fff; border: none; padding: 18px 10px 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: all 0.2s; }
+  .dt-under-btn:active { background: #c62828; }
+  .dt-btn-top { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; }
+  .dt-btn-payout { font-size: 11px; display: flex; align-items: center; gap: 6px; opacity: 0.9; }
+  .dt-payout-label { opacity: 0.8; }
+  .dt-payout-val { font-weight: 800; font-size: 13px; }
+  .dt-asset-dropdown { display: none; position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.5); align-items: flex-end; justify-content: center; }
+  .dt-asset-dropdown.open { display: flex; }
+  .dt-asset-sheet { background: #fff; border-radius: 20px 20px 0 0; width: 100%; max-width: 600px; padding: 20px 16px 40px; max-height: 70vh; overflow-y: auto; }
+  .dt-asset-sheet h3 { font-size: 16px; font-weight: 800; color: #1a1a2e; margin-bottom: 16px; }
+  .dt-asset-option { display: flex; align-items: center; gap: 12px; padding: 12px 10px; border-bottom: 1px solid #f0f0f0; cursor: pointer; border-radius: 8px; transition: all 0.2s; }
+  .dt-asset-option:hover { background: #f5f5f5; }
+  .dt-asset-opt-icon { width: 40px; height: 40px; background: #1a3a5c; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; font-weight: 800; text-align: center; line-height: 1.2; }
+  .dt-asset-opt-name { font-size: 14px; font-weight: 700; color: #1a1a2e; }
+  .dt-asset-opt-price { font-size: 12px; color: #888; margin-top: 2px; }
+  .dt-stake-modal { display: none; position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.5); align-items: flex-end; justify-content: center; }
+  .dt-stake-modal.open { display: flex; }
+  .dt-stake-sheet { background: #fff; border-radius: 20px 20px 0 0; width: 100%; max-width: 600px; padding: 24px 16px 40px; }
+  .dt-stake-sheet h3 { font-size: 16px; font-weight: 800; color: #1a1a2e; margin-bottom: 16px; }
+  .dt-stake-input-wrap { display: flex; align-items: center; border: 2px solid #1565c0; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+  .dt-stake-minus, .dt-stake-plus { background: #f0f4ff; border: none; padding: 14px 20px; font-size: 22px; font-weight: 800; cursor: pointer; color: #1565c0; }
+  .dt-stake-val { flex: 1; text-align: center; font-size: 20px; font-weight: 800; color: #1a1a2e; border: none; outline: none; padding: 14px; }
+  .dt-stake-confirm { width: 100%; background: #1565c0; color: #fff; border: none; padding: 14px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .dt-result { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: #00897b; color: #fff; padding: 14px 28px; border-radius: 12px; font-size: 15px; font-weight: 800; z-index: 9999; opacity: 0; transition: all 0.4s; pointer-events: none; text-align: center; min-width: 220px; white-space: pre-line; }
+  .dt-result.show { opacity: 1; }
+  .dt-result.loss { background: #e53935; }
+
+  .bl-page { background: #b8d4f0; min-height: 100vh; padding-bottom: 120px; }
+  .bl-header { background: linear-gradient(135deg, #0e2744, #1565c0); padding: 28px 20px 24px; text-align: center; color: #fff; }
+  .bl-header h2 { font-size: 22px; font-weight: 900; letter-spacing: 1px; margin-bottom: 6px; }
+  .bl-header p { font-size: 13px; color: rgba(255,255,255,0.75); }
+  .bl-header-badge { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 4px 14px; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; color: #00ff88; }
+  .bl-grid { display: flex; flex-direction: column; gap: 16px; padding: 20px 14px; }
+  .bl-card { background: #fff; border-radius: 16px; overflow: hidden; border: 1.5px solid #c0d8f0; box-shadow: 0 4px 16px rgba(0,0,0,0.1); transition: transform 0.2s, box-shadow 0.2s; }
+  .bl-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+  .bl-card-header { background: linear-gradient(135deg, #0e2744, #1a3a5c); padding: 18px 16px 14px; display: flex; align-items: center; gap: 14px; }
+  .bl-card-icon { width: 52px; height: 52px; border-radius: 12px; background: linear-gradient(135deg, #00c8ff, #7b2ff7); display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,200,255,0.4); }
+  .bl-card-title { color: #fff; font-size: 14px; font-weight: 800; line-height: 1.4; }
+  .bl-card-subtitle { color: rgba(255,255,255,0.6); font-size: 11px; font-weight: 600; margin-top: 3px; letter-spacing: 0.5px; }
+  .bl-card-body { padding: 16px; }
+  .bl-tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .bl-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .bl-tag.blue { background: #e8f0fe; color: #1565c0; }
+  .bl-tag.green { background: #e6f9ee; color: #00a844; }
+  .bl-tag.orange { background: #fff3e0; color: #e65100; }
+  .bl-tag.purple { background: #f3e5f5; color: #7b1fa2; }
+  .bl-desc { font-size: 13px; color: #4a6a8a; line-height: 1.6; margin-bottom: 16px; }
+  .bl-params { background: #f0f7ff; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+  .bl-param-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #ddeeff; }
+  .bl-param-row:last-child { border-bottom: none; }
+  .bl-param-label { color: #6a8faf; font-weight: 600; }
+  .bl-param-value { color: #0e2744; font-weight: 800; }
+  .bl-btn-row { display: flex; gap: 10px; }
+  .bl-btn-load { flex: 1; background: #0e2744; color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s; }
+  .bl-btn-load:hover { background: #1565c0; }
+  .bl-btn-dl { background: #e8f2fc; color: #0e2744; border: 1.5px solid #b0cde8; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s; }
+  .bl-btn-dl:hover { background: #c5dff5; border-color: #0e2744; }
+
+  @media (max-width: 600px) {
+    nav a { padding: 12px 10px; font-size: 12px; }
+    .import-card { min-width: 60px; padding: 14px 8px; }
+    .bots-table th, .bots-table td { padding: 10px 8px; font-size: 12px; }
+    .splash-card { padding: 28px 18px 22px; }
+    .splash-title { font-size: 20px; }
+    .dt-digit-circle { width: 54px; height: 54px; }
+    .dt-digit-num { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div class="splash" id="splash">
+  <div class="splash-bg"></div>
+  <div class="splash-card">
+    <div class="splash-logo-wrap">
+      <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCABkAGQDASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAABQYEBwgDAgH/xAA4EAABAwMCBAQEBAUFAAAAAAABAgMEAAURBhIhMUFRYRMiUnGBFDKRoQcjQmKxwRUlM3KC0fH/xAAZAQADAQEBAAAAAAAAAAAAAAABAgMEBQb/xAAkEQACAgICAgIDAQAAAAAAAAAAAQIRAyESMUEiUQQTMmH/2gAMAwEAAhEDEQA/AJ6lKUApSlAKUpQClKUApSlAKUpQClKUApSlAKUpQClKUApSlAKVja7vb7HbH7jdJbUWIwMrdcPAelBye3bV7VszuTNvtMCW4w4UiTISy4VJHTCQQAaRc9r+pHJKpTuoHEk9EodCAPQAVjWvSuq9aSJcjTWn5lxYYIQ484hSUIJzgHPH7Vs/TvZ7GiNol63m9vFKVSIzKWEHkfevJ+AFdON9nVzSuyjOiNq+ptP3yNcHb1cJTbZJVHedKgv1BHpTqfbbRfIPmWW5R5oGD5TqVFP1AOQfY1lPaZ2UWTTmnXLxpiRKCIpBkx5CgrAJxuSQBgHGRjqfWsCz2WZd7szBjMOFTi8OFKCUsj96z2J7d+laKWVjlklF7PS9K+8JWMKGakNKUoBSlKAUpSgFKUoBSlKAUpSgFKUoBXGXqVqS1XN60T9OXOM+g4U15hSkLHiPIjqKs2tdXWXSdqVcr3NRFjj3lK3VkD0TzNfMfaDreTqvVE27Lz5RIQ2nJy2hI4SP6+9UlLlRpCOz1baLlbm9kvdOFsqKcHPPGM4/kVG6m1LNtkZKIrSVvOqICiOCKwLaVz9QgcPXpWZqC5Ly4k8efOoQdjUfF6MuTdpDci1yNV3VtjdbW1bFbKVAfOI7EDoPSqcRamuNqt8x2LGDTjpDhSORJ68q5pXMY1i+eL6cuK1oQk+m46V0e4nyr8qSpC2nSlQKS4cEEeua58yO6u0kbPTuzjMm4QktypbbK07VthWF59+VSEfVmotOwlW5F4kSY7fzRnZC1uNKHiAEkjGRkHpz9qj7drWDLeQ5cQWnEpxvTyNT9pvLQiB9TpbKMjHvUuMnF6PN3RlrTVusuqtQ3fUWqtOuqW4sJkN3FpZAGPd65FRz+ptZ6Us0RcG8Np8l/O5zyAQPl+XpTfJuVrubQbk+SSj3FEYrqJFotz7akSWG3UqHzApAOarrkkjMnFvYj9PdoVz0ra2oNq1JcShppLSCpOcJAwP+KftpNz1PqmXcbg4tyXIQCsKGMDGB9gBVBFzaA9DThXT+hpJdJU+CkDmSeArRN8k9jm46Ow7JuL8iYrz3XVLJ9Se9clecgHp+VKVtFKUoBSlKAUpSgFKUoBSlKAUpSgFaV1hq/lRz/AIqrdq7R0LW2mHrXMI3clRnjydbPJST/AH96oNjPaZY3GbXrVrynAEpuDXzpPTzEf3rSMtHNKOz2HqWypuMVr3c8fPmsyM7sUoeKsAe4waxobzjbgdbWtK2iFJIOCD34V0bGtyRFSlZ3rSAFe4Heso2vbvTI0mHmKp/PN4Njt1sttnstmtsK3IUmJCjtx0kDG4JGM49e9Z9K5txJBVxINeaP0j27au09b9Qac1Q1MhXBsPR3pNvcbJHinBBHUEHPpVD/bJqfH+rZJP+2K9XXaTK1oa6+pL5Y5MabqCRptM+Q3OWBtW82UJCTtQM4PBPOR3rX7m9Oadsjl+u2pLZGhIaLylvS0BeDnKQnJJJxgD3rbxlJLZ53lxSkqR5t1tJbXuP4gR0rGlO7jtSU85xWzqm+WPV7y5ek7sxIbDm5TEhCklDmACU5HOCBkisg6jt8p5TjDrjiFHiAa3pNMwlGS2JO8X5W5hx5gKBHUHrXrPs0scG4MSm9QuF5hpbYSSQWkAcFJ/fnjrmsS56fkW5iOVr85pYO5J4bT7pPiKmtPsyGWBIkNvJCkjBWOefSpWJJbHVtGWxIWwMoQMpGR0yOw9qlNR6StmoLXJt77XkvPMqjuqShJcZUMApJ9cVGMJJWCeTHQgGpOHqGXZo20Kfb3DijYaqy2jYk1f2U1xre7e5HaX0fZ9I2gWyzxiyxvKlEqKlOuH3lKPM/8A3SoiudKUApSlAKUpQClKUApSlAKUpQCuZdotpu7Tm0xG0rMlSEgKSkk4SgHkPM+Zdq6bWte3eBqKfqUJz9oQq2WWMVAuKQopU8QD7oKSBnnkHFbrRpUYKBIivFfPBbJyfl6GvmvtE0rN1hd7XqFiS4/b5TzAdUFvRwlSkhaCTkpPI468qteTb5L+y0rnqiS7bMeDcbF9q3yJEdyUtpKFKaQST1GcjHXjXBOZ1HovVl7kS77cXFWaAuc1FmJSuMtShwXHT5RjAPAHOe1LFN+G1dMNFGhLpMjRr2mzQYyXXHEh1kZcQQoAYcPMYUAce4rc0J2W9n9r1rJuN5ucbVFrNvbcZhJcU0hx8k5GU5yraByCeDV/eTLjSGOOerJv7OnKyNPR2jFoiMf5yyECFOHlvDaU5Ugk4CVZ3Ag9TjNaY1XZtb6fZHaXPvOo5Dkd6ExGs8tDshaSuCsHflAB3b1AZHQ8AxLJqbTtz0/Keu3aBcF3FTbFzajykJTNZTgBba05wn+kJPA5YxUprSTbtX6lmXy2MRJb1xgtXCHEaZQlt1tQ3LcLYJCtpAbSePLPPFbcqumjn0utzmbT0OFqK0yIj8e+sXJM0rdVCbkNx0oUeJSknaTjkCrvZXoNnSiLjBvuqdQxJTy2X40meVIUEAjdhCUAKBPPIJwfatLMaCkqYVcpqCFb/ACo0htHiM+KTnj2q11BZrVqSO/a9Vw5bLzLW5TiH/LdSM4ycHB5jlUyWjSBXeyrbOV62bMn1qOscV7H7OrDaNEaNat7bKXJT4Eu5PpSAXZCwCc+oAAAHQAVf8AgnQLnaoN1t7/AJ0KbHbkR7hghbSwlSSM9QQf0NfHWhe2feomWr67dOptN0aHGfbUyc/NkHDaASoAYAJwTwcDqOlaJv8Ako7LmRqlKVWKUpQClKUApSlAKUpQClKUApSlAKUpQClKUApSlAKUpQClKUApSlAKUpQClKUApSlAKUpQClKUApSlAKUpQH/9k=" alt="PT"/>
+    </div>
+    <div class="splash-title">PRO <span class="highlight">TRADER</span></div>
+    <div class="splash-subtitle">Analysis Tool &nbsp;•&nbsp; Trading Workspace</div>
+    <div class="splash-dots"><span></span><span></span><span></span></div>
+    <div class="splash-status" id="splashStatus">Initializing D-Bot...</div>
+    <div class="splash-progress-wrap"><div class="splash-progress-fill" id="splashFill"></div></div>
+    <div class="splash-progress-labels"><span>Boot sequence</span><span class="splash-pct" id="splashPct">0%</span></div>
+  </div>
+  <div class="splash-tagline">Analyze <span class="tdot">•</span> Plan <span class="tdot">•</span> Trade <span class="tdot">•</span> Succeed</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="top-left">
+    <button class="menu-btn" onclick="openMenu()">☰</button>
+    <button class="deposit-btn" onclick="openDerivDeposit()">⏱ Deposit/Withdraw</button>
+    <a class="tg-circle" href="https://t.me/standardtradersvip" target="_blank">✈</a>
+  </div>
+  <div class="top-right" id="authBtns">
+    <button class="login-btn" onclick="loginWithDeriv()">Log in</button>
+    <button class="signup-btn" onclick="signupWithDeriv()">Sign up</button>
+  </div>
+  <span class="account-badge" id="accountBadge">
+    👤 <span id="accountId">-</span> &nbsp;|&nbsp; <span id="accountBalance">$0.00</span>
+  </span>
+</div>
+
+<!-- NAV -->
+<nav id="mainNav">
+  <a href="#" class="active nav-link" data-page="dashboard"><span class="nav-icon">⊞</span> Dashboard</a>
+  <a href="#" class="nav-link" data-page="botbuilder"><span class="nav-icon">🤖</span> Bot Builder</a>
+  <a href="#" class="nav-link" data-page="dtrader"><span class="nav-icon">📈</span> D-Trader</a>
+  <a href="#" class="nav-link" data-page="tutorials"><span class="nav-icon">▶</span> Tutorials</a>
+  <a href="#" class="nav-link" data-page="analysis"><span class="nav-icon">📊</span> Analysis Tool</a>
+  <a href="#" class="nav-link" data-page="botslib"><span class="nav-icon">⚙</span> Bots</a>
+  <a href="#" class="nav-link" data-page="copytrading"><span class="nav-icon">📋</span> Copy Trading</a>
+  <a href="#" class="nav-link" data-page="tradingview"><span class="nav-icon">🌐</span> Trading View</a>
+  <a href="#" class="nav-link" data-page="risk"><span class="nav-icon">🛡</span> Risk Manager</a>
+</nav>
+
+<!-- DASHBOARD -->
+<div class="main" id="page-dashboard">
+  <div class="announce-row">
+    <button class="announce-btn" onclick="showToast('📢 Welcome to Pro Trader Analysis Tool!')">
+      📢<span class="announce-badge">4</span>
+    </button>
+  </div>
+  <div class="alert-bar" id="loginAlert">
+    ⚠️ &nbsp;<strong style="cursor:pointer;text-decoration:underline;" onclick="loginWithDeriv()">Log in with Deriv</strong>&nbsp; to connect your account and start trading.
+  </div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Balance</div>
+      <div class="stat-value" id="statBalance">—</div>
+      <div class="stat-sub" id="statCurrency">Log in to view</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Bots</div>
+      <div class="stat-value" id="statBots">0</div>
+      <div class="stat-sub">Saved locally</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bot Status</div>
+      <div class="stat-value" id="statStatus" style="font-size:13px;padding-top:4px;">Idle</div>
+      <div class="stat-sub">Ready to run</div>
+    </div>
+  </div>
+  <p class="import-desc">Import a bot from your computer or Google Drive, build it from scratch, or start with a quick strategy.</p>
+  <div class="import-grid">
+    <div class="import-card" onclick="handleImport('local')"><span class="ic-icon">📱</span><span>Local</span></div>
+    <div class="import-card" onclick="handleImport('gdrive')"><span class="ic-icon">🔺</span><span>Google Drive</span></div>
+    <div class="import-card" onclick="handleImport('builder')"><span class="ic-icon">🧩</span><span>Bot builder</span></div>
+    <div class="import-card" onclick="handleImport('quick')"><span class="ic-icon">⚡</span><span>Quick strategy</span></div>
+  </div>
+  <div class="bots-section-title">Your bots:</div>
+  <div class="bots-table-wrap">
+    <table class="bots-table">
+      <thead>
+        <tr><th>Bot name</th><th>Last modified</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody id="botsBody">
+        <tr><td colspan="4" class="empty-state">🔒 Log in to see your saved bots.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- BOTS LIBRARY PAGE -->
+<div class="page-view bl-page" id="page-botslib" style="display:none;">
+  <div class="bl-header">
+    <div class="bl-header-badge">🤖 Pro Trader Bots</div>
+    <h2>Bots Library</h2>
+    <p>Pre-built strategies ready to load into Bot Builder</p>
+  </div>
+  <div class="bl-grid">
+    <div class="bl-card">
+      <div class="bl-card-header">
+        <div class="bl-card-icon">🤖</div>
+        <div>
+          <div class="bl-card-title">Pro Trader Analysis Tool Auto1Robot</div>
+          <div class="bl-card-subtitle">Even/Odd Digit Strategy</div>
+        </div>
+      </div>
+      <div class="bl-card-body">
+        <div class="bl-tag-row">
+          <span class="bl-tag blue">📊 Even/Odd</span>
+          <span class="bl-tag green">⚡ Volatility 10 (1s)</span>
+          <span class="bl-tag purple">🔁 Martingale</span>
+        </div>
+        <p class="bl-desc">Automated Even/Odd digit trading bot for the Volatility 10 (1s) Index. Uses a smart stake recovery system after losses with configurable stop loss and take profit targets.</p>
+        <div class="bl-params">
+          <div class="bl-param-row"><span class="bl-param-label">Market</span><span class="bl-param-value">Volatility 10 (1s) Index</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Trade Type</span><span class="bl-param-value">Even / Odd</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Default Stake</span><span class="bl-param-value">$0.50</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Stop Loss</span><span class="bl-param-value">$200</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Take Profit</span><span class="bl-param-value">$200</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Duration</span><span class="bl-param-value">1 Tick</span></div>
+        </div>
+        <div class="bl-btn-row">
+          <button class="bl-btn-load" onclick="loadBotToBuilder(0)">🧩 Load Bot</button>
+          <button class="bl-btn-dl" onclick="downloadBot(0)">⬇ Download</button>
+        </div>
+      </div>
+    </div>
+    <div class="bl-card">
+      <div class="bl-card-header">
+        <div class="bl-card-icon">🚀</div>
+        <div>
+          <div class="bl-card-title">Pro Trader Analysis Tool Auto2Robot</div>
+          <div class="bl-card-subtitle">Over/Under Digit Strategy</div>
+        </div>
+      </div>
+      <div class="bl-card-body">
+        <div class="bl-tag-row">
+          <span class="bl-tag blue">📈 Over/Under</span>
+          <span class="bl-tag orange">⚡ Volatility 75 (1s)</span>
+          <span class="bl-tag purple">🔁 Smart Recovery</span>
+        </div>
+        <p class="bl-desc">Advanced Over/Under digit trading bot for the Volatility 75 (1s) Index. Features intelligent trend tracking and an automated recovery system.</p>
+        <div class="bl-params">
+          <div class="bl-param-row"><span class="bl-param-label">Market</span><span class="bl-param-value">Volatility 75 (1s) Index</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Trade Type</span><span class="bl-param-value">Over / Under</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Default Stake</span><span class="bl-param-value">$0.50</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Stop Loss</span><span class="bl-param-value">$200</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Take Profit</span><span class="bl-param-value">$200</span></div>
+          <div class="bl-param-row"><span class="bl-param-label">Duration</span><span class="bl-param-value">1 Tick</span></div>
+        </div>
+        <div class="bl-btn-row">
+          <button class="bl-btn-load" onclick="loadBotToBuilder(1)">🧩 Load Bot</button>
+          <button class="bl-btn-dl" onclick="downloadBot(1)">⬇ Download</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RISK PAGE -->
+<div class="page-view" id="page-risk" style="display:none;">
+  <div class="main">
+    <div class="risk-header"><h2>Risk Manager Calculator</h2><p>Calculate and manage your trading risk positions with precision</p></div>
+    <div class="risk-card">
+      <h3>Your Risk Management Plan</h3>
+      <div class="risk-input-row">• Stake: <input type="number" class="risk-input" id="riskStakePct" value="1" min="0.1" max="100" step="0.1" oninput="calcRisk()"> % of capital</div>
+      <div class="risk-input-row">• Take profit: <input type="number" class="risk-input" id="riskTPPct" value="10" min="0.1" max="500" step="0.1" oninput="calcRisk()"> % of capital</div>
+      <div class="risk-input-row">• Stop loss: <input type="number" class="risk-input" id="riskSLPct" value="15" min="0.1" max="100" step="0.1" oninput="calcRisk()"> % of capital</div>
+    </div>
+    <div class="risk-card">
+      <label style="font-size:13px;font-weight:700;color:#0e2744;display:block;margin-bottom:8px;">Account Size ($)</label>
+      <input type="number" id="riskAccountSize" value="1000" min="1" step="1" style="width:100%;padding:12px;border:1.5px solid #b0cde8;border-radius:8px;font-size:15px;" oninput="calcRisk()">
+    </div>
+    <div class="risk-result" style="background:#eaf4fd;"><span class="risk-result-label">Recommended Stake per Trade</span><span class="risk-result-value" id="riskStakeOut" style="color:#0e2744;">$10.00</span></div>
+    <div class="risk-result" style="background:#e6f9ee;"><span class="risk-result-label">Take Profit Target</span><span class="risk-result-value" id="riskTPOut" style="color:#00a844;">$100.00</span></div>
+    <div class="risk-result" style="background:#fdeaea;"><span class="risk-result-label">Stop Loss Limit</span><span class="risk-result-value" id="riskSLOut" style="color:#c0392b;">$150.00</span></div>
+    <div style="background:#fff8e1;border-radius:10px;padding:14px;margin-bottom:10px;">
+      <span style="font-size:12px;font-weight:700;color:#7a5800;">Estimated trades to reach take-profit (~55% win rate, 0.95 payout): </span>
+      <span style="font-size:13px;font-weight:800;color:#7a5800;" id="riskTradesOut">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- ANALYSIS PAGE -->
+<div class="page-view" id="page-analysis" style="display:none;">
+  <div class="analysis-header">
+    <div style="width:54px;height:54px;background:#1a3a5c;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:24px;">☰</div>
+    <h2>ANALYSIS</h2><p>Trading Pattern Recognition</p>
+  </div>
+  <div class="analysis-select-wrap">
+    <div class="analysis-label">● Volatility Index</div>
+    <select id="analysisVolIndex" class="analysis-select" onchange="restartTickSub()">
+      <option value="R_10">VOLATILITY INDEX 10</option>
+      <option value="R_25">VOLATILITY INDEX 25</option>
+      <option value="R_50">VOLATILITY INDEX 50</option>
+      <option value="R_75">VOLATILITY INDEX 75</option>
+      <option value="R_100">VOLATILITY INDEX 100</option>
+      <option value="1HZ10V">VOLATILITY 10 (1S) INDEX</option>
+      <option value="1HZ25V">VOLATILITY 25 (1S) INDEX</option>
+    </select>
+    <div class="analysis-label">● Number of Digits (sample size)</div>
+    <select id="analysisDigitCount" class="analysis-select" onchange="restartTickSub()">
+      <option value="20">20</option><option value="60" selected>60</option>
+      <option value="100">100</option><option value="250">250</option>
+    </select>
+    <div class="analysis-bar" style="background:linear-gradient(135deg,#1565c0,#0d47a1);" id="analysisEvenBar">Even: —</div>
+    <div class="analysis-bar" style="background:linear-gradient(135deg,#e53935,#c62828);" id="analysisOddBar">Odd: —</div>
+  </div>
+  <div class="analysis-price-wrap">
+    <div class="analysis-price-label">CURRENT PRICE</div>
+    <div class="analysis-price-value" id="analysisLatestPrice">Latest Price: —</div>
+  </div>
+  <div class="analysis-chart-wrap">
+    <div class="analysis-chart-label">● Digit Distribution</div>
+    <canvas id="digitDistChart" height="180"></canvas>
+  </div>
+</div>
+
+<!-- TUTORIALS PAGE -->
+<div class="page-view" id="page-tutorials" style="display:none;">
+  <div class="tutorial-search">
+    <div class="tutorial-search-box"><span>Guide</span><span style="font-size:18px;">🔍</span></div>
+  </div>
+  <div style="padding:20px 16px 120px;">
+    <div class="tutorial-section-title">Videos on Deriv Bot</div>
+    <div id="tutorialList" style="display:flex;flex-direction:column;gap:14px;"></div>
+  </div>
+</div>
+
+<!-- COPY TRADING PAGE -->
+<div class="page-view" id="page-copytrading" style="display:none;">
+  <div class="copy-tabs">
+    <button class="copy-tab active" id="copyTabNormal" onclick="switchCopyTab('normal')">NORMAL COPY TRADING</button>
+    <button class="copy-tab" id="copyTabDemo" onclick="switchCopyTab('demo')">DEMO TO REAL</button>
+  </div>
+  <div class="copy-status-bar">
+    <span style="color:#fff;font-size:13px;">Status</span>
+    <span id="copyStatusDot" style="width:10px;height:10px;border-radius:50%;background:#c0392b;display:inline-block;"></span>
+  </div>
+  <div class="copy-body">
+    <div class="copy-body-header"><span class="copy-body-title">TRADING SETUP</span><span>🔴🟡🟢</span></div>
+    <div style="padding:20px;">
+      <div style="color:#1ad6e0;font-size:11px;font-weight:700;letter-spacing:1px;margin-bottom:10px;">MANAGE TRADER TOKENS</div>
+      <input type="text" class="copy-input" id="copyTokenInput" placeholder="Enter trader auth token">
+      <button class="copy-btn" onclick="addCopyToken()">Add</button>
+      <button class="copy-btn" onclick="reloadCopyTokens()">Reload 🔄</button>
+      <div class="copy-token-list" id="copyTokenList">No tokens added yet</div>
+    </div>
+  </div>
+</div>
+
+<!-- BOT BUILDER PAGE -->
+<div class="page-view" id="page-botbuilder" style="display:none;">
+  <div class="bb-toolbar">
+    <button class="bb-btn-primary" onclick="loadQuickStrategy()">Quick strategy</button>
+    <button class="bb-btn" onclick="bbNewWorkspace()">🔄 New</button>
+    <button class="bb-btn" onclick="bbLoadFile()">📂 Load</button>
+    <button class="bb-btn" onclick="bbSaveFile()">💾 Save</button>
+  </div>
+  <div id="blocklyDiv" style="height:60vh;width:100%;background:#fff;"></div>
+  <xml id="blocklyToolbox" style="display:none">
+    <category name="Trade Parameters" colour="#5b80a5"><block type="trade_parameters"></block></category>
+    <category name="Purchase Conditions" colour="#5ba55b"><block type="purchase_condition"></block></category>
+    <category name="Restart Conditions" colour="#a55b9e"><block type="restart_condition"></block></category>
+    <category name="Logic" colour="#5b80a5">
+      <block type="controls_if"></block><block type="logic_compare"></block>
+      <block type="logic_operation"></block><block type="logic_boolean"></block>
+    </category>
+    <category name="Math" colour="#5ba55b">
+      <block type="math_number"></block><block type="math_arithmetic"></block>
+    </category>
+    <category name="Variables" colour="#a55b9e" custom="VARIABLE"></category>
+  </xml>
+  <input type="file" id="bbFileInput" accept=".xml" style="display:none" onchange="bbHandleFileLoad(event)"/>
+</div>
+
+<!-- DTRADER PAGE -->
+<div class="page-view dt-page" id="page-dtrader" style="display:none;">
+  <div class="dt-top-bar">
+    <button class="dt-risk-btn" onclick="showModal('risk')">Risk Disclaimer</button>
+    <button class="dt-login-btn" onclick="loginWithDeriv()">Log in</button>
+    <button class="dt-signup-btn" onclick="signupWithDeriv()">Sign up</button>
+  </div>
+  <div class="dt-asset-bar" onclick="openAssetDropdown()">
+    <div class="dt-asset-left">
+      <div class="dt-asset-icon" id="dtAssetIconEl">100<br>1s<div class="dt-asset-badge" id="dtAssetBadge">15</div></div>
+      <div>
+        <div class="dt-asset-name" id="dtAssetName">Volatility 100 (1s) Index</div>
+        <div class="dt-asset-price" id="dtAssetPrice">
+          <span id="dtPriceVal">—</span>&nbsp;<span id="dtPriceChange"></span>
+        </div>
+      </div>
+    </div>
+    <div class="dt-chevron">∨</div>
+  </div>
+  <div class="dt-digits-wrap">
+    <div class="dt-digits-grid" id="dtDigitsGrid"></div>
+    <div class="dt-digits-grid" id="dtDigitsGrid2"></div>
+  </div>
+  <div class="dt-nav-arrows">
+    <button class="dt-arrow-btn" onclick="dtPrevPage()">《</button>
+    <button class="dt-arrow-btn" onclick="dtNextPage()">》</button>
+  </div>
+  <div class="dt-trade-panel">
+    <div class="dt-learn"><span>Learn about this trade type</span></div>
+    <div class="dt-trade-type-row" onclick="cycleDtTradeType()">
+      <div class="dt-trade-type-left">
+        <div class="dt-trade-type-icons">
+          <div class="dt-tt-icon green">↗</div>
+          <div class="dt-tt-icon red">↘</div>
+        </div>
+        <div class="dt-trade-type-name" id="dtTradeTypeName">Over/Under</div>
+      </div>
+      <div class="dt-chevron-right">›</div>
+    </div>
+    <div class="dt-digit-selector">
+      <div class="dt-digit-btns" id="dtDigitBtns"></div>
+    </div>
+    <div class="dt-stake-row" onclick="openStakeModal()">
+      <div class="dt-tick-label">1 tick</div>
+      <div class="dt-stake-amount"><span id="dtStakeDisplay">10.00</span> <span id="dtCurrencyDisplay">USD</span></div>
+      <div class="dt-stake-label">Stake</div>
+    </div>
+    <div class="dt-trade-btns">
+      <button class="dt-over-btn" onclick="placeDtTrade('over')">
+        <div class="dt-btn-top">↗ Over</div>
+        <div class="dt-btn-payout"><span class="dt-payout-label">Payout</span><span class="dt-payout-val" id="dtOverPayout">—</span></div>
+      </button>
+      <button class="dt-under-btn" onclick="placeDtTrade('under')">
+        <div class="dt-btn-top">↘ Under</div>
+        <div class="dt-btn-payout"><span class="dt-payout-label">Payout</span><span class="dt-payout-val" id="dtUnderPayout">—</span></div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ASSET DROPDOWN -->
+<div class="dt-asset-dropdown" id="dtAssetDropdown">
+  <div class="dt-asset-sheet">
+    <h3>Select Market</h3>
+    <div id="dtAssetList"></div>
+  </div>
+</div>
+
+<!-- STAKE MODAL -->
+<div class="dt-stake-modal" id="dtStakeModal">
+  <div class="dt-stake-sheet">
+    <h3>Set Stake</h3>
+    <div class="dt-stake-input-wrap">
+      <button class="dt-stake-minus" onclick="adjustStake(-1)">−</button>
+      <input class="dt-stake-val" type="number" id="dtStakeInput" value="10" min="0.35" step="1"/>
+      <button class="dt-stake-plus" onclick="adjustStake(1)">+</button>
+    </div>
+    <button class="dt-stake-confirm" onclick="confirmStake()">Confirm</button>
+  </div>
+</div>
+
+<div class="dt-result" id="dtResult"></div>
+
+<!-- RUN BAR -->
+<div class="run-bar">
+  <button class="run-btn" id="runBtn" onclick="toggleRun()">▶ Run</button>
+  <span class="run-status" id="runStatus">Bot is not running</span>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <button class="risk-btn" onclick="showModal('risk')">Risk Disclaimer</button>
+</div>
+
+<!-- MENU DRAWER -->
+<div class="menu-overlay" id="menuOverlay">
+  <div class="menu-bg" onclick="closeMenu()"></div>
+  <div class="menu-drawer">
+    <div class="menu-header"><h4>☰ Menu</h4><button class="menu-close" onclick="closeMenu()">✕</button></div>
+    <div class="dark-toggle">
+      <span class="dark-label">🌙 Dark theme</span>
+      <div class="toggle-switch" id="darkToggle" onclick="toggleDark()"><div class="toggle-knob"></div></div>
+    </div>
+    <a class="menu-item" href="https://wa.me/254722926230" target="_blank">💬 WhatsApp</a>
+    <a class="menu-item" href="https://t.me/standardtradersvip" target="_blank">✈️ Telegram</a>
+    <a class="menu-item" href="https://youtube.com/@protraderanalysis" target="_blank">▶️ YouTube</a>
+    <a class="menu-item" href="https://instagram.com/protraderanalysis" target="_blank">📸 Instagram</a>
+    <a class="menu-item" href="#" onclick="signupWithDeriv();return false;">🔗 Join via Affiliate</a>
+    <div class="menu-time" id="menuTime"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Notice</h3>
+    <p id="modalBody">Content here.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" id="modalConfirm" onclick="closeModal()">OK</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="localFileInput" accept=".xml,.json,.bot" style="display:none" onchange="handleLocalFile(event)"/>
+
+<script>
+const API_BASE = 'https://protraderanalysistool-production.up.railway.app';
+const APP_ID = '33xW3IDzNOi9rkeZLXeJo';
+const DERIV_OAUTH_URL = `https://oauth.deriv.com/oauth2/authorize?app_id=${APP_ID}&l=EN&brand=deriv`;
+const WS_URL = `wss://ws.derivws.com/websockets/v3?app_id=${APP_ID}`;
+const DERIV_AFFILIATE_URL = 'https://partner-tracking.deriv.com/click?a=19182&o=1&c=3&link_id=1';
+
+fetch(`${API_BASE}/actuator/health`).catch(()=>{});
+
+let ws=null,token=null,isRunning=false;
+let bots=JSON.parse(localStorage.getItem('ptat_bots')||'[]');
+let darkMode=localStorage.getItem('ptat_dark')==='true';
+
+const BOT_LIBRARY=[
+  {name:'Pro Trader Analysis Tool Auto1Robot',filename:'Pro_Trader_Auto1Robot.xml',xml:`<xml xmlns="https://developers.google.com/blockly/xml" is_dbot="true" collection="false"><variables><variable id="\`=|V?TV%1c6]^Pvh=CK/">Digit predicted</variable><variable id="BTQ{$u318X:bRnhP(mQ9">Stop Loss</variable><variable id="7/Cs|{m_XjDwo::I6g5A">Stake after loss</variable><variable id=":Fbza.{0*q*jalJ+tc#.">Expected Profit</variable><variable id="9dQ4tsj$@\`vWpu;:2{K=">Stake</variable><variable id="!P]:?:q)?v?}qINF%J42">Win Stake</variable></variables><block type="trade_definition" deletable="false" x="0" y="110"><statement name="TRADE_OPTIONS"><block type="trade_definition_market" deletable="false" movable="false"><field name="MARKET_LIST">synthetic_index</field><field name="SUBMARKET_LIST">random_index</field><field name="SYMBOL_LIST">1HZ10V</field><next><block type="trade_definition_tradetype" deletable="false" movable="false"><field name="TRADETYPECAT_LIST">digits</field><field name="TRADETYPE_LIST">evenodd</field><next><block type="trade_definition_contracttype" deletable="false" movable="false"><field name="TYPE_LIST">both</field><next><block type="trade_definition_candleinterval" deletable="false" movable="false"><field name="CANDLEINTERVAL_LIST">60</field><next><block type="trade_definition_restartbuysell" deletable="false" movable="false"><field name="TIME_MACHINE_ENABLED">FALSE</field><next><block type="trade_definition_restartonerror" deletable="false" movable="false"><field name="RESTARTONERROR">TRUE</field></block></next></block></next></block></next></block></next></block></next></block></statement></block></xml>`},
+  {name:'Pro Trader Analysis Tool Auto2Robot',filename:'Pro_Trader_Auto2Robot.xml',xml:`<xml xmlns="http://www.w3.org/1999/xhtml" is_dbot="true" collection="false"><variables><variable type="" id="9dQ4tsj$@\`vWpu;:2{K=" islocal="false" iscloud="false">Stake</variable><variable type="" id="!P]:?:q)?v?}qINF%J42" islocal="false" iscloud="false">Win Stake</variable><variable type="" id=":Fbza.{0*q*jalJ+tc#." islocal="false" iscloud="false">Expected Profit</variable><variable type="" id="BTQ{$u318X:bRnhP(mQ9" islocal="false" iscloud="false">Stop Loss</variable></variables><block type="trade_definition" deletable="false" x="0" y="110"><statement name="TRADE_OPTIONS"><block type="trade_definition_market" deletable="false" movable="false"><field name="MARKET_LIST">synthetic_index</field><field name="SUBMARKET_LIST">random_index</field><field name="SYMBOL_LIST">1HZ75V</field><next><block type="trade_definition_tradetype" deletable="false" movable="false"><field name="TRADETYPECAT_LIST">digits</field><field name="TRADETYPE_LIST">overunder</field><next><block type="trade_definition_contracttype" deletable="false" movable="false"><field name="TYPE_LIST">both</field><next><block type="trade_definition_candleinterval" deletable="false" movable="false"><field name="CANDLEINTERVAL_LIST">60</field><next><block type="trade_definition_restartbuysell" deletable="false" movable="false"><field name="TIME_MACHINE_ENABLED">FALSE</field><next><block type="trade_definition_restartonerror" deletable="false" movable="false"><field name="RESTARTONERROR">TRUE</field></block></next></block></next></block></next></block></next></block></next></block></statement></block></xml>`}
+];
+
+const bootMessages=['Initializing D-Bot...','Loading market data...','Connecting to Deriv API...','Authenticating workspace...','Syncing bot configurations...','Preparing analysis tools...','Almost ready...','Welcome, Pro Trader! 🚀'];
+
+function runSplash(){
+  const fill=document.getElementById('splashFill'),pct=document.getElementById('splashPct'),status=document.getElementById('splashStatus');
+  let progress=0,msgIdx=0;
+  const interval=setInterval(()=>{
+    progress+=Math.random()*14+4;if(progress>100)progress=100;
+    fill.style.width=progress+'%';pct.textContent=Math.round(progress)+'%';
+    const newIdx=Math.min(Math.floor(progress/13),bootMessages.length-1);
+    if(newIdx!==msgIdx){msgIdx=newIdx;status.style.opacity='0';setTimeout(()=>{status.textContent=bootMessages[msgIdx];status.style.opacity='1';},200);}
+    if(progress>=100){clearInterval(interval);setTimeout(()=>{document.getElementById('splash').classList.add('hide');setTimeout(()=>{const s=document.getElementById('splash');if(s)s.remove();},1000);},600);}
+  },220);
+}
+
+window.onload=()=>{
+  runSplash();applyDark();updateMenuTime();setInterval(updateMenuTime,1000);
+  setInterval(()=>fetch(`${API_BASE}/actuator/health`).catch(()=>{}),4*60*1000);
+  const params=new URLSearchParams(window.location.search);
+  if(params.get('token1')){token=params.get('token1');localStorage.setItem('ptat_token',token);window.history.replaceState({},'',window.location.pathname);connectWebSocket(token);}
+  else if(localStorage.getItem('ptat_token')){token=localStorage.getItem('ptat_token');connectWebSocket(token);}
+  renderBots();setupNav();
+};
+
+function setupNav(){
+  document.querySelectorAll('.nav-link').forEach(link=>{
+    link.addEventListener('click',e=>{
+      e.preventDefault();
+      document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+      link.classList.add('active');
+      handleNav(link.dataset.page);
+    });
+  });
+}
+
+function handleNav(page){
+  const external={tradingview:'https://www.tradingview.com/'};
+  document.querySelectorAll('.page-view').forEach(p=>p.style.display='none');
+  document.getElementById('page-dashboard').style.display='none';
+  stopTickSub();stopDtTickSub();
+  if(page==='dashboard'){document.getElementById('page-dashboard').style.display='block';document.getElementById('loginAlert').style.display=token?'none':'flex';}
+  else if(page==='botbuilder'){document.getElementById('page-botbuilder').style.display='block';initBotBuilder();}
+  else if(page==='dtrader'){document.getElementById('page-dtrader').style.display='block';initDTrader();}
+  else if(page==='risk'){document.getElementById('page-risk').style.display='block';calcRisk();}
+  else if(page==='analysis'){document.getElementById('page-analysis').style.display='block';startTickSub();}
+  else if(page==='tutorials'){document.getElementById('page-tutorials').style.display='block';renderTutorials();}
+  else if(page==='copytrading'){document.getElementById('page-copytrading').style.display='block';renderCopyTokens();}
+  else if(page==='botslib'){document.getElementById('page-botslib').style.display='block';}
+  else if(external[page]){window.open(external[page],'_blank');document.getElementById('page-dashboard').style.display='block';document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));document.querySelector('[data-page="dashboard"]').classList.add('active');}
+  else{document.getElementById('page-dashboard').style.display='block';}
+}
+
+function loadBotToBuilder(idx){
+  const bot=BOT_LIBRARY[idx];
+  document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+  document.querySelector('[data-page="botbuilder"]').classList.add('active');
+  handleNav('botbuilder');
+  setTimeout(()=>{
+    if(!bbWorkspace){showToast('⚠️ Bot Builder not ready yet.');return;}
+    try{const xmlDom=Blockly.utils.xml.textToDom(bot.xml);bbWorkspace.clear();Blockly.Xml.domToWorkspace(xmlDom,bbWorkspace);showToast(`✅ "${bot.name}" loaded!`);document.getElementById('runStatus').textContent=`Loaded: ${bot.name}`;}
+    catch(e){showToast('⚠️ Loaded — open in Deriv Bot for full functionality.');}
+  },800);
+}
+
+function downloadBot(idx){
+  const bot=BOT_LIBRARY[idx];
+  const blob=new Blob([bot.xml],{type:'text/xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=bot.filename;a.click();URL.revokeObjectURL(url);
+  showToast(`⬇ "${bot.filename}" downloaded!`);
+}
+
+function connectWebSocket(tok){
+  ws=new WebSocket(WS_URL);
+  ws.onopen=()=>ws.send(JSON.stringify({authorize:tok}));
+  ws.onmessage=(e)=>{
+    const data=JSON.parse(e.data);
+    if(data.msg_type==='authorize'){
+      if(data.error){logout();return;}
+      const acc=data.authorize;
+      document.getElementById('accountId').textContent=acc.loginid;
+      document.getElementById('accountBalance').textContent=acc.currency+' '+parseFloat(acc.balance).toFixed(2);
+      document.getElementById('accountBadge').classList.add('visible');
+      document.getElementById('authBtns').style.display='none';
+      document.getElementById('loginAlert').style.display='none';
+      document.getElementById('statBalance').textContent=parseFloat(acc.balance).toFixed(2);
+      document.getElementById('statCurrency').textContent=acc.currency+' account';
+      dtCurrency=acc.currency;
+      document.getElementById('dtCurrencyDisplay').textContent=dtCurrency;
+      ws.send(JSON.stringify({balance:1,subscribe:1}));
+    }
+    if(data.msg_type==='balance'){
+      const b=data.balance,val=parseFloat(b.balance).toFixed(2);
+      document.getElementById('accountBalance').textContent=b.currency+' '+val;
+      document.getElementById('statBalance').textContent=val;
+    }
+  };
+  ws.onerror=()=>showToast('⚠️ WebSocket connection error.');
+}
+
+// ✅ FIXED: uses window.location.href so OAuth token is caught on redirect
+function loginWithDeriv(){window.location.href=DERIV_OAUTH_URL;}
+function signupWithDeriv(){window.open(DERIV_AFFILIATE_URL,'_blank');}
+function logout(){
+  localStorage.removeItem('ptat_token');token=null;if(ws)ws.close();
+  document.getElementById('accountBadge').classList.remove('visible');
+  document.getElementById('authBtns').style.display='flex';
+  document.getElementById('loginAlert').style.display='flex';
+  showToast('Logged out.');
+}
+function openDerivDeposit(){if(!token){loginWithDeriv();return;}window.open('https://app.deriv.com/cashier/deposit','_blank');}
+
+function renderBots(){
+  const tbody=document.getElementById('botsBody');
+  document.getElementById('statBots').textContent=bots.length;
+  if(bots.length===0){tbody.innerHTML=`<tr><td colspan="4" class="empty-state">${token?'📂 No bots yet. Import or build one above!':'🔒 Log in to see your saved bots.'}</td></tr>`;return;}
+  tbody.innerHTML=bots.map((bot,i)=>`<tr><td><span class="bot-name" onclick="selectBot(${i})">${bot.name}</span></td><td>${bot.modified}</td><td><span class="status-badge"><span class="${bot.status==='Local'?'dot-local':'dot-unsaved'}"></span>${bot.status}</span></td><td><button class="bot-menu-btn" onclick="botMenu(${i})">⋮</button></td></tr>`).join('');
+}
+function selectBot(i){showToast(`✅ "${bots[i].name}" selected`);document.getElementById('runStatus').textContent=`Loaded: ${bots[i].name}`;document.getElementById('statStatus').textContent='Ready';}
+function botMenu(i){showModal('botmenu',bots[i].name,i);}
+
+function handleImport(type){
+  if(type==='local')document.getElementById('localFileInput').click();
+  else if(type==='gdrive'){showToast('Opening Google Drive...');window.open('https://drive.google.com','_blank');}
+  else if(type==='builder'){handleNav('botbuilder');document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));document.querySelector('[data-page="botbuilder"]').classList.add('active');}
+  else if(type==='quick')showModal('quick',['Martingale',"D'Alembert","Oscar's Grind",'Reverse Martingale']);
+}
+function handleLocalFile(e){
+  const file=e.target.files[0];if(!file)return;
+  const now=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  bots.unshift({name:file.name.replace(/\.[^.]+$/,''),modified:now,status:'Local'});
+  localStorage.setItem('ptat_bots',JSON.stringify(bots));renderBots();showToast(`✅ "${file.name}" imported!`);e.target.value='';
+}
+
+function toggleRun(){
+  if(!token){loginWithDeriv();return;}
+  isRunning=!isRunning;
+  const btn=document.getElementById('runBtn'),fill=document.getElementById('progressFill');
+  if(isRunning){btn.innerHTML='⏹ Stop';btn.classList.add('running');document.getElementById('runStatus').textContent='Bot is running...';fill.style.width='65%';document.getElementById('statStatus').textContent='🟢 Running';showToast('🚀 Bot started!');}
+  else{btn.innerHTML='▶ Run';btn.classList.remove('running');document.getElementById('runStatus').textContent='Bot is not running';fill.style.width='0%';document.getElementById('statStatus').textContent='⏹ Stopped';showToast('⏹ Bot stopped.');}
+}
+
+function toggleDark(){darkMode=!darkMode;localStorage.setItem('ptat_dark',darkMode);applyDark();}
+function applyDark(){
+  const t=document.getElementById('darkToggle');
+  if(darkMode){document.body.style.background='#0d1b2a';document.body.style.color='#cde';t.classList.add('on');}
+  else{document.body.style.background='';document.body.style.color='';t.classList.remove('on');}
+}
+
+function showModal(type,data,idx){
+  const overlay=document.getElementById('modalOverlay'),title=document.getElementById('modalTitle'),body=document.getElementById('modalBody'),confirm=document.getElementById('modalConfirm');
+  overlay.classList.add('open');confirm.style.cssText='';
+  if(type==='risk'){title.textContent='⚠️ Risk Disclaimer';body.innerHTML='Trading binary options carries significant risk. You may lose some or all invested capital. <strong>Pro Trader Analysis Tool</strong> is an independent affiliate of Deriv.com.';confirm.textContent='I Understand';confirm.onclick=closeModal;}
+  else if(type==='quick'){title.textContent='⚡ Quick Strategy';body.innerHTML='Choose a pre-built strategy:<br><br>'+data.map(s=>`<button onclick="applyStrategy('${s}')" style="margin:4px;padding:8px 14px;border-radius:6px;border:1.5px solid #0e2744;background:#eaf4fd;cursor:pointer;font-size:12px;font-weight:700;color:#0e2744;">${s}</button>`).join('');confirm.textContent='Close';confirm.onclick=closeModal;}
+  else if(type==='botmenu'){title.textContent=`🤖 ${data}`;body.innerHTML='What would you like to do with this bot?';confirm.textContent='🗑 Delete Bot';confirm.style.background='#c0392b';confirm.style.color='#fff';confirm.onclick=()=>{deleteBot(idx);closeModal();};}
+}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');document.getElementById('modalConfirm').style.cssText='';}
+function applyStrategy(name){closeModal();const now=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});bots.unshift({name:`${name} Strategy`,modified:now,status:'Unsaved'});localStorage.setItem('ptat_bots',JSON.stringify(bots));renderBots();showToast(`⚡ ${name} strategy loaded!`);}
+function deleteBot(i){const name=bots[i].name;bots.splice(i,1);localStorage.setItem('ptat_bots',JSON.stringify(bots));renderBots();showToast(`🗑 "${name}" deleted.`);}
+
+function openMenu(){document.getElementById('menuOverlay').classList.add('open');}
+function closeMenu(){document.getElementById('menuOverlay').classList.remove('open');}
+function updateMenuTime(){const now=new Date(),str=now.toISOString().replace('T',' ').substring(0,19)+' GMT',el=document.getElementById('menuTime');if(el)el.innerHTML=`<span class="online-dot"></span>${str}`;}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+function calcRisk(){
+  const a=parseFloat(document.getElementById('riskAccountSize').value)||0,s=parseFloat(document.getElementById('riskStakePct').value)||0,tp=parseFloat(document.getElementById('riskTPPct').value)||0,sl=parseFloat(document.getElementById('riskSLPct').value)||0;
+  document.getElementById('riskStakeOut').textContent='$'+(a*(s/100)).toFixed(2);
+  document.getElementById('riskTPOut').textContent='$'+(a*(tp/100)).toFixed(2);
+  document.getElementById('riskSLOut').textContent='$'+(a*(sl/100)).toFixed(2);
+  const stake=a*(s/100),tpAmt=a*(tp/100),ev=stake*(0.55*0.95-0.45);
+  document.getElementById('riskTradesOut').textContent=ev>0?`~${Math.ceil(tpAmt/ev)} trades`:'N/A';
+}
+
+let tickWs=null,tickHistory=[];
+function startTickSub(){
+  const symbol=document.getElementById('analysisVolIndex').value;
+  if(tickWs)tickWs.close();tickHistory=[];
+  tickWs=new WebSocket(WS_URL);
+  tickWs.onopen=()=>{tickWs.send(JSON.stringify({ticks_history:symbol,end:'latest',count:250,style:'ticks'}));tickWs.send(JSON.stringify({ticks:symbol,subscribe:1}));};
+  tickWs.onmessage=(e)=>{
+    const data=JSON.parse(e.data);
+    if(data.msg_type==='history'&&data.history){tickHistory=data.history.prices.map(p=>parseFloat(p));updateAnalysisUI();}
+    if(data.msg_type==='tick'&&data.tick){tickHistory.push(parseFloat(data.tick.quote));const mc=parseInt(document.getElementById('analysisDigitCount').value);if(tickHistory.length>mc)tickHistory=tickHistory.slice(-mc);updateAnalysisUI();}
+  };
+  tickWs.onerror=()=>showToast('⚠️ Tick stream error.');
+}
+function restartTickSub(){startTickSub();}
+function stopTickSub(){if(tickWs){tickWs.close();tickWs=null;}}
+function getLastDigit(price){const str=price.toFixed(2);return parseInt(str[str.length-1]);}
+function updateAnalysisUI(){
+  const mc=parseInt(document.getElementById('analysisDigitCount').value),sample=tickHistory.slice(-mc);
+  if(sample.length===0)return;
+  const last=sample[sample.length-1];
+  document.getElementById('analysisLatestPrice').textContent=`Latest Price: ${last.toFixed(3)}`;
+  const digits=sample.map(getLastDigit);let ec=0,oc=0;const df=new Array(10).fill(0);
+  digits.forEach(d=>{df[d]++;if(d%2===0)ec++;else oc++;});
+  const total=digits.length;
+  document.getElementById('analysisEvenBar').textContent=`Even: ${((ec/total)*100).toFixed(2)}%`;
+  document.getElementById('analysisOddBar').textContent=`Odd: ${((oc/total)*100).toFixed(2)}%`;
+  drawDigitChart(df,total);
+}
+function drawDigitChart(df,total){
+  const canvas=document.getElementById('digitDistChart');if(!canvas)return;
+  const ctx=canvas.getContext('2d'),w=canvas.width=canvas.offsetWidth,h=canvas.height=180;
+  ctx.clearRect(0,0,w,h);const bw=w/10,mp=Math.max(...df.map(c=>(c/total)*100),10);
+  for(let d=0;d<10;d++){const pct=(df[d]/total)*100,bh=(pct/mp)*(h-30),x=d*bw+bw*0.15,bW=bw*0.7,y=h-bh-20;
+    ctx.fillStyle=d%2===0?'#1565c0':'#e53935';ctx.fillRect(x,y,bW,bh);
+    ctx.fillStyle='#0e2744';ctx.font='11px sans-serif';ctx.textAlign='center';
+    ctx.fillText(d,x+bW/2,h-6);ctx.fillText(pct.toFixed(1)+'%',x+bW/2,y-4);}
+}
+
+const tutorialVideos=[
+  {title:'An introduction to Deriv Bot',url:'https://www.youtube.com/results?search_query=introduction+to+deriv+bot'},
+  {title:'How to build a basic trading bot with Deriv Bot',url:'https://www.youtube.com/results?search_query=how+to+build+a+basic+trading+bot+with+deriv+bot'},
+  {title:'How to use Martingale strategy on Deriv Bot',url:'https://www.youtube.com/results?search_query=martingale+strategy+deriv+bot'},
+  {title:'Introducing Accumulator Options on Deriv Bot',url:'https://www.youtube.com/results?search_query=accumulator+options+deriv+bot'},
+];
+function renderTutorials(){
+  const list=document.getElementById('tutorialList');if(!list)return;
+  list.innerHTML=tutorialVideos.map(v=>`<a href="${v.url}" target="_blank" class="tutorial-card"><div class="tutorial-thumb">▶️</div><span class="tutorial-card-title">${v.title}</span></a>`).join('');
+}
+
+let copyTokens=JSON.parse(localStorage.getItem('ptat_copy_tokens')||'[]');
+function switchCopyTab(mode){
+  document.getElementById('copyTabNormal').className='copy-tab'+(mode==='normal'?' active':'');
+  document.getElementById('copyTabDemo').className='copy-tab'+(mode==='demo'?' active':'');
+}
+function addCopyToken(){
+  const input=document.getElementById('copyTokenInput'),tok=input.value.trim();
+  if(!tok){showToast('⚠️ Enter a trader token first.');return;}
+  if(!token){showToast('⚠️ Log in first.');return;}
+  copyTokens.push({token:tok,status:'pending'});localStorage.setItem('ptat_copy_tokens',JSON.stringify(copyTokens));input.value='';renderCopyTokens();startCopyTrading(tok,copyTokens.length-1);
+}
+function startCopyTrading(traderToken,idx){
+  if(!ws||ws.readyState!==WebSocket.OPEN){showToast('⚠️ Not connected.');return;}
+  ws.send(JSON.stringify({copy_start:traderToken}));
+  const handler=(e)=>{const data=JSON.parse(e.data);if(data.msg_type==='copy_start'){copyTokens[idx].status=data.error?'error: '+data.error.message:'active';if(!data.error)document.getElementById('copyStatusDot').style.background='#00c853';showToast(data.error?'❌ '+data.error.message:'✅ Copy trading started.');localStorage.setItem('ptat_copy_tokens',JSON.stringify(copyTokens));renderCopyTokens();ws.removeEventListener('message',handler);}};
+  ws.addEventListener('message',handler);
+}
+function stopCopyTrading(traderToken,idx){
+  if(!ws||ws.readyState!==WebSocket.OPEN)return;
+  ws.send(JSON.stringify({copy_stop:traderToken}));
+  const handler=(e)=>{const data=JSON.parse(e.data);if(data.msg_type==='copy_stop'){copyTokens[idx].status=data.error?'error: '+data.error.message:'stopped';localStorage.setItem('ptat_copy_tokens',JSON.stringify(copyTokens));renderCopyTokens();showToast(data.error?'❌ Stop failed.':'⏹ Copy trading stopped.');ws.removeEventListener('message',handler);}};
+  ws.addEventListener('message',handler);
+}
+function removeCopyToken(idx){copyTokens.splice(idx,1);localStorage.setItem('ptat_copy_tokens',JSON.stringify(copyTokens));renderCopyTokens();}
+function reloadCopyTokens(){copyTokens=JSON.parse(localStorage.getItem('ptat_copy_tokens')||'[]');renderCopyTokens();showToast('🔄 Reloaded.');}
+function renderCopyTokens(){
+  const container=document.getElementById('copyTokenList');
+  if(copyTokens.length===0){container.innerHTML='<div style="color:#666;font-style:italic;padding-top:50px;">No tokens added yet</div>';return;}
+  container.innerHTML=copyTokens.map((t,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1a3050;"><div><div style="color:#fff;font-size:13px;font-family:monospace;">${t.token.slice(0,6)}...${t.token.slice(-4)}</div><div style="color:${t.status==='active'?'#00c853':t.status.startsWith('error')?'#ff4444':'#888'};font-size:11px;">${t.status}</div></div><div style="display:flex;gap:6px;">${t.status!=='active'?`<button onclick="startCopyTrading('${t.token}',${i})" style="padding:6px 10px;background:#00c853;border:none;border-radius:6px;color:#fff;font-size:11px;cursor:pointer;">Start</button>`:`<button onclick="stopCopyTrading('${t.token}',${i})" style="padding:6px 10px;background:#c0392b;border:none;border-radius:6px;color:#fff;font-size:11px;cursor:pointer;">Stop</button>`}<button onclick="removeCopyToken(${i})" style="padding:6px 10px;background:#555;border:none;border-radius:6px;color:#fff;font-size:11px;cursor:pointer;">✕</button></div></div>`).join('');
+}
+
+let bbWorkspace=null;
+function initBotBuilder(){
+  if(bbWorkspace)return;defineDerivBlocks();
+  bbWorkspace=Blockly.inject('blocklyDiv',{toolbox:document.getElementById('blocklyToolbox'),grid:{spacing:25,length:3,colour:'#ccc',snap:true},zoom:{controls:true,wheel:true,startScale:0.9},trashcan:true});
+  const saved=localStorage.getItem('ptat_bb_xml');
+  if(saved){try{const xml=Blockly.utils.xml.textToDom(saved);Blockly.Xml.domToWorkspace(xml,bbWorkspace);}catch(e){console.warn('Could not restore workspace',e);}}
+  bbWorkspace.addChangeListener(()=>{const xml=Blockly.Xml.workspaceToDom(bbWorkspace);localStorage.setItem('ptat_bb_xml',Blockly.Xml.domToText(xml));});
+}
+function defineDerivBlocks(){
+  Blockly.Blocks['trade_parameters']={init:function(){this.appendDummyInput().appendField('Trade Parameters');this.appendDummyInput().appendField('Market:').appendField(new Blockly.FieldDropdown([['Volatility 10 Index','R_10'],['Volatility 25 Index','R_25'],['Volatility 50 Index','R_50'],['Volatility 75 Index','R_75'],['Volatility 100 Index','R_100']]),'MARKET');this.appendDummyInput().appendField('Trade Type:').appendField(new Blockly.FieldDropdown([['Digits Over/Under','DIGITOVER'],['Rise/Fall','CALLPUT'],['Even/Odd','EVENODD']]),'TRADETYPE');this.appendDummyInput().appendField('Default Stake:').appendField(new Blockly.FieldNumber(10,0.5),'STAKE');this.setPreviousStatement(true,null);this.setNextStatement(true,null);this.setColour('#5b80a5');this.setTooltip('Defines the market and trade type.');}};
+  Blockly.Blocks['purchase_condition']={init:function(){this.appendDummyInput().appendField('Purchase when');this.appendValueInput('CONDITION').setCheck('Boolean');this.setPreviousStatement(true,null);this.setNextStatement(true,null);this.setColour('#5ba55b');this.setTooltip('Defines when to enter a trade.');}};
+  Blockly.Blocks['restart_condition']={init:function(){this.appendDummyInput().appendField('Restart trading when');this.appendValueInput('CONDITION').setCheck('Boolean');this.setPreviousStatement(true,null);this.setNextStatement(true,null);this.setColour('#a55b9e');this.setTooltip('Defines when to restart after a trade.');}};
+}
+function bbNewWorkspace(){if(!bbWorkspace)return;if(!confirm('Clear workspace? This cannot be undone.'))return;bbWorkspace.clear();localStorage.removeItem('ptat_bb_xml');showToast('🔄 New workspace created.');}
+function bbSaveFile(){if(!bbWorkspace)return;const xml=Blockly.Xml.workspaceToDom(bbWorkspace),blob=new Blob([Blockly.Xml.domToText(xml)],{type:'text/xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='strategy.xml';a.click();URL.revokeObjectURL(url);showToast('💾 Strategy saved as XML.');}
+function bbLoadFile(){document.getElementById('bbFileInput').click();}
+function bbHandleFileLoad(event){const file=event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=(e)=>{try{const xml=Blockly.utils.xml.textToDom(e.target.result);bbWorkspace.clear();Blockly.Xml.domToWorkspace(xml,bbWorkspace);showToast(`✅ "${file.name}" loaded.`);}catch(err){showToast('❌ Invalid XML file.');}};reader.readAsText(file);event.target.value='';}
+function loadQuickStrategy(){showModal('quick',['Martingale',"D'Alembert","Oscar's Grind",'Reverse Martingale']);}
+
+const dtAssets=[
+  {id:'1HZ100V',name:'Volatility 100 (1s) Index',short:'100\n1s'},
+  {id:'1HZ75V',name:'Volatility 75 (1s) Index',short:'75\n1s'},
+  {id:'1HZ50V',name:'Volatility 50 (1s) Index',short:'50\n1s'},
+  {id:'1HZ25V',name:'Volatility 25 (1s) Index',short:'25\n1s'},
+  {id:'1HZ10V',name:'Volatility 10 (1s) Index',short:'10\n1s'},
+  {id:'R_100',name:'Volatility 100 Index',short:'100'},
+  {id:'R_75',name:'Volatility 75 Index',short:'75'},
+  {id:'R_50',name:'Volatility 50 Index',short:'50'},
+  {id:'R_25',name:'Volatility 25 Index',short:'25'},
+  {id:'R_10',name:'Volatility 10 Index',short:'10'},
+];
+
+const dtTradeTypes=['Over/Under','Rise/Fall','Even/Odd','Matches/Differs'];
+let dtTradeTypeIdx=0,dtSelectedAsset=dtAssets[0],dtSelectedDigit=2,dtStake=10.00,dtCurrency='USD';
+let dtTickWs=null,dtTickHistory=[],dtLastPrice=0;
+
+function startDtTickSub(){
+  if(dtTickWs)dtTickWs.close();dtTickHistory=[];
+  dtTickWs=new WebSocket(WS_URL);
+  dtTickWs.onopen=()=>{
+    dtTickWs.send(JSON.stringify({ticks_history:dtSelectedAsset.id,end:'latest',count:500,style:'ticks'}));
+    dtTickWs.send(JSON.stringify({ticks:dtSelectedAsset.id,subscribe:1}));
+  };
+  dtTickWs.onmessage=(e)=>{
+    const data=JSON.parse(e.data);
+    if(data.msg_type==='history'&&data.history){dtTickHistory=data.history.prices.map(p=>parseFloat(p));updateDtUI();}
+    if(data.msg_type==='tick'&&data.tick){dtLastPrice=parseFloat(data.tick.quote);dtTickHistory.push(dtLastPrice);if(dtTickHistory.length>500)dtTickHistory=dtTickHistory.slice(-500);updateDtUI();}
+  };
+  dtTickWs.onerror=()=>showToast('⚠️ D-Trader tick error.');
+}
+function stopDtTickSub(){if(dtTickWs){dtTickWs.close();dtTickWs=null;}}
+function getDtLastDigit(price){const str=price.toFixed(2);return parseInt(str[str.length-1]);}
+
+function updateDtUI(){
+  if(dtTickHistory.length===0)return;
+  const last=dtTickHistory[dtTickHistory.length-1];
+  const prev=dtTickHistory[dtTickHistory.length-2]||last;
+  const diff=(last-prev).toFixed(3);
+  const pct=prev!==0?((Math.abs(last-prev)/prev)*100).toFixed(2):'0.00';
+  const isUp=last>=prev;
+  const priceEl=document.getElementById('dtPriceVal'),changeEl=document.getElementById('dtPriceChange');
+  if(priceEl)priceEl.textContent=last.toFixed(3);
+  if(changeEl){changeEl.textContent=`${diff} (${pct}%) ${isUp?'▲':'▼'}`;changeEl.parentElement.className='dt-asset-price'+(isUp?' up':'');}
+  const sample=dtTickHistory.slice(-500);
+  const digitFreq=new Array(10).fill(0);
+  sample.forEach(p=>{const d=getDtLastDigit(p);digitFreq[d]++;});
+  renderDtDigitCircles(digitFreq,sample.length);
+  updateDtPayouts();
+}
+
+function renderDtDigitCircles(digitFreq,total){
+  const grid1=document.getElementById('dtDigitsGrid'),grid2=document.getElementById('dtDigitsGrid2');
+  if(!grid1||!grid2)return;
+  const maxFreq=Math.max(...digitFreq),minFreq=Math.min(...digitFreq);
+  function makeCircle(d){
+    const pct=total>0?((digitFreq[d]/total)*100).toFixed(1):'0.0';
+    const isSelected=d===dtSelectedDigit;
+    const isHot=digitFreq[d]===maxFreq&&!isSelected;
+    const isCold=digitFreq[d]===minFreq&&!isSelected;
+    const isWarm=!isSelected&&!isHot&&!isCold&&digitFreq[d]>(total/10)*1.05;
+    const radius=26,circumference=2*Math.PI*radius;
+    const strokeDash=((parseFloat(pct)/100)*circumference).toFixed(2);
+    const strokeGap=(circumference-parseFloat(strokeDash)).toFixed(2);
+    let arcColor='#e0e0e0';
+    if(isSelected)arcColor='rgba(255,255,255,0.6)';
+    else if(isHot)arcColor='#00bcd4';
+    else if(isCold)arcColor='#e53935';
+    else if(isWarm)arcColor='#ff9800';
+    let triangle='';
+    if(isWarm)triangle=`<div class="dt-triangle up-tri">▲</div>`;
+    if(isCold)triangle=`<div class="dt-triangle down-tri">▼</div>`;
+    return `<div class="dt-digit-circle-wrap" onclick="selectDtDigit(${d})"><div class="dt-digit-circle ${isSelected?'selected':''}"><svg style="position:absolute;top:-3px;left:-3px;width:66px;height:66px;transform:rotate(-90deg);" viewBox="0 0 66 66"><circle cx="33" cy="33" r="${radius}" fill="none" stroke="#f0f0f0" stroke-width="3.5"/><circle cx="33" cy="33" r="${radius}" fill="none" stroke="${arcColor}" stroke-width="3.5" stroke-dasharray="${strokeDash} ${strokeGap}" stroke-linecap="round"/></svg><div class="dt-digit-num">${d}</div><div class="dt-digit-pct">${pct}%</div></div>${triangle}</div>`;
+  }
+  grid1.innerHTML=[0,1,2,3,4].map(makeCircle).join('');
+  grid2.innerHTML=[5,6,7,8,9].map(makeCircle).join('');
+}
+
+function selectDtDigit(d){dtSelectedDigit=d;updateDtUI();renderDtDigitBtns();}
+function renderDtDigitBtns(){
+  const wrap=document.getElementById('dtDigitBtns');if(!wrap)return;
+  wrap.innerHTML=[0,1,2,3,4,5,6,7,8,9].map(d=>`<button class="dt-digit-btn ${d===dtSelectedDigit?'active':''}" onclick="selectDtDigit(${d})">${d}</button>`).join('');
+}
+function updateDtPayouts(){
+  const overEl=document.getElementById('dtOverPayout'),underEl=document.getElementById('dtUnderPayout');
+  if(overEl)overEl.textContent=`${(dtStake*1.35).toFixed(2)} ${dtCurrency}`;
+  if(underEl)underEl.textContent=`${(dtStake*4.1).toFixed(2)} ${dtCurrency}`;
+}
+function cycleDtTradeType(){
+  dtTradeTypeIdx=(dtTradeTypeIdx+1)%dtTradeTypes.length;
+  const el=document.getElementById('dtTradeTypeName');
+  if(el)el.textContent=dtTradeTypes[dtTradeTypeIdx];
+}
+function openAssetDropdown(){
+  const dd=document.getElementById('dtAssetDropdown'),list=document.getElementById('dtAssetList');
+  list.innerHTML=dtAssets.map((a,i)=>`<div class="dt-asset-option" onclick="selectDtAsset(${i})"><div class="dt-asset-opt-icon">${a.short.replace('\n','<br>')}</div><div><div class="dt-asset-opt-name">${a.name}</div><div class="dt-asset-opt-price">Volatility Index</div></div></div>`).join('');
+  dd.classList.add('open');
+  dd.onclick=(e)=>{if(e.target===dd)dd.classList.remove('open');};
+}
+function selectDtAsset(i){
+  dtSelectedAsset=dtAssets[i];
+  document.getElementById('dtAssetName').textContent=dtSelectedAsset.name;
+  const iconEl=document.getElementById('dtAssetIconEl');
+  if(iconEl)iconEl.innerHTML=dtSelectedAsset.short.replace('\n','<br>')+'<div class="dt-asset-badge" id="dtAssetBadge">15</div>';
+  document.getElementById('dtAssetDropdown').classList.remove('open');
+  document.getElementById('dtPriceVal').textContent='—';
+  stopDtTickSub();startDtTickSub();
+}
+function openStakeModal(){
+  document.getElementById('dtStakeInput').value=dtStake.toFixed(2);
+  const modal=document.getElementById('dtStakeModal');
+  modal.classList.add('open');
+  modal.onclick=(e)=>{if(e.target===modal)modal.classList.remove('open');};
+}
+function adjustStake(delta){const input=document.getElementById('dtStakeInput');input.value=Math.max(0.35,parseFloat(input.value)||1+delta).toFixed(2);}
+function confirmStake(){
+  dtStake=Math.max(0.35,parseFloat(document.getElementById('dtStakeInput').value)||1);
+  document.getElementById('dtStakeDisplay').textContent=dtStake.toFixed(2);
+  document.getElementById('dtStakeModal').classList.remove('open');
+  updateDtPayouts();showToast(`✅ Stake set to ${dtStake.toFixed(2)} ${dtCurrency}`);
+}
+function placeDtTrade(direction){
+  if(!token){loginWithDeriv();return;}
+  if(!ws||ws.readyState!==WebSocket.OPEN){showToast('⚠️ Not connected. Please log in.');return;}
+  const tradeType=dtTradeTypes[dtTradeTypeIdx];
+  let contractType='';
+  if(tradeType==='Over/Under')contractType=direction==='over'?'DIGITOVER':'DIGITUNDER';
+  else if(tradeType==='Rise/Fall')contractType=direction==='over'?'CALL':'PUT';
+  else if(tradeType==='Even/Odd')contractType=direction==='over'?'DIGITEVEN':'DIGITODD';
+  else if(tradeType==='Matches/Differs')contractType=direction==='over'?'DIGITMATCH':'DIGITDIFF';
+  const params={amount:dtStake,basis:'stake',contract_type:contractType,currency:dtCurrency,duration:1,duration_unit:'t',symbol:dtSelectedAsset.id};
+  if(['DIGITOVER','DIGITUNDER','DIGITMATCH','DIGITDIFF'].includes(contractType))params.barrier=dtSelectedDigit;
+  showToast(`⏳ Placing ${direction.toUpperCase()} trade...`);
+  ws.send(JSON.stringify({proposal:1,...params,subscribe:1}));
+  const proposalHandler=(e)=>{
+    const data=JSON.parse(e.data);
+    if(data.msg_type==='proposal'){
+      if(data.error){showToast('❌ '+data.error.message);ws.removeEventListener('message',proposalHandler);return;}
+      ws.send(JSON.stringify({buy:data.proposal.id,price:dtStake}));
+      ws.removeEventListener('message',proposalHandler);
+      const buyHandler=(e2)=>{
+        const d2=JSON.parse(e2.data);
+        if(d2.msg_type==='buy'){
+          if(d2.error)showToast('❌ '+d2.error.message);
+          else showDtResult(true,`✅ Trade placed!\nContract: ${d2.buy.contract_id}`);
+          ws.removeEventListener('message',buyHandler);
+        }
+      };
+      ws.addEventListener('message',buyHandler);
+    }
+  };
+  ws.addEventListener('message',proposalHandler);
+}
+function showDtResult(win,msg){
+  const el=document.getElementById('dtResult');
+  el.textContent=msg;el.className='dt-result show'+(win?'':' loss');
+  setTimeout(()=>el.className='dt-result',3500);
+}
+function dtPrevPage(){showToast('◀ Previous market');}
+function dtNextPage(){showToast('▶ Next market');}
+function initDTrader(){
+  if(token){const acc=document.getElementById('accountBalance').textContent;const parts=acc.split(' ');if(parts.length>=2){dtCurrency=parts[0];document.getElementById('dtCurrencyDisplay').textContent=dtCurrency;}}
+  document.getElementById('dtStakeDisplay').textContent=dtStake.toFixed(2);
+  renderDtDigitBtns();updateDtPayouts();startDtTickSub();
+}
+</script>
+</body>
+</html>
